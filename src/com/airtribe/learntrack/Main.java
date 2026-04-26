@@ -8,6 +8,8 @@ import com.airtribe.learntrack.entity.Patron;
 import com.airtribe.learntrack.service.BookService;
 import com.airtribe.learntrack.service.LendingService;
 import com.airtribe.learntrack.service.PatronService;
+import com.airtribe.learntrack.strategy.HistoryBasedStrategy;
+import com.airtribe.learntrack.strategy.RecommendationStrategy;
 import com.airtribe.learntrack.util.IdGenerator;
 
 public class Main {
@@ -18,7 +20,7 @@ public class Main {
 		BookService bookService = new BookService();
         PatronService patronService = new PatronService();
         LendingService lendingService = new LendingService();
-        
+        RecommendationStrategy strategy = new HistoryBasedStrategy();
         while(true) {
             System.out.println("1. Add Book");
             System.out.println("2. View All Books");
@@ -27,7 +29,9 @@ public class Main {
             System.out.println("5. Add Patron");
             System.out.println("6. Checkout Book");
             System.out.println("7. Return Book");
-            System.out.println("8. Exit");
+            System.out.println("8. Recommend Books ");
+            System.out.println("9.  Reserve Book ");
+            System.out.println("10. Exit");
             int choice = sc.nextInt();
             sc.nextLine();
             switch(choice) {
@@ -95,7 +99,54 @@ public class Main {
                 break;
 
             case 8:
-                return;
+                System.out.print("Enter Patron ID: ");
+                int pidRec = sc.nextInt();
+                sc.nextLine();
+
+                Patron patron = patronService.getPatron(pidRec);
+
+                if (patron == null) {
+                    System.out.println("Patron not found");
+                    break;
+                }
+
+                List<Book> recommended = strategy.recommend(patron);
+
+                if (recommended.isEmpty()) {
+                    System.out.println("No recommendations available");
+                } else {
+                    System.out.println("Recommended Books:");
+                    for (Book recommendedBook : recommended) {
+                        System.out.println(recommendedBook.getTitle());
+                    }
+                }
+                break;
+            case 9:
+                System.out.print("Enter ISBN: ");
+                String isbnRes = sc.nextLine();
+
+                System.out.print("Enter Patron ID: ");
+                int pidRes = sc.nextInt();
+                sc.nextLine();
+
+                Book book = bookService.searchByISBN(isbnRes);
+                Patron pRes = patronService.getPatron(pidRes);
+
+                if (book == null || pRes == null) {
+                    System.out.println("Invalid input");
+                    break;
+                }
+
+                if (book.isAvailable()) {
+                    System.out.println("Book is already available, no need to reserve.");
+                } else {
+                    book.addObserver(pRes);
+                    System.out.println("You will be notified when book is available.");
+                }
+                break;
+                
+            case 10:
+            	return;
 
             default:
                 System.out.println("Invalid option");
